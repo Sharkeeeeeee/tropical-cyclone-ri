@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>颶風爆發增強回顧｜衛星雲圖與模型</title>
+<meta name="description" content="回到 10 個歷史颶風的每一刻：看衛星雲圖、模型當時估計的快速增強機率，以及後來真正發生的事。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23257de0'/><circle cx='16' cy='16' r='5' fill='white'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#explorer" data-i18n="skip">跳到互動區</a>
+<header class="top">
+  <div>
+    <h1 data-i18n="title"></h1>
+    <p class="lede" data-i18n="lede"></p>
+  </div>
+  <button id="lang" type="button" class="ghost"></button>
+</header>
+<p class="notice" data-i18n="notice"></p>
+
+<main id="explorer">
+  <nav id="storms" class="storms" data-i18n-label="pick"></nav>
+
+  <section class="story" aria-live="polite">
+    <h2 id="storm-name"></h2>
+    <p id="storm-story"></p>
+  </section>
+
+  <section class="stage">
+    <figure class="sat">
+      <div class="sat-frame">
+        <canvas id="sat" width="512" height="512" role="img"></canvas>
+        <p id="sat-empty" hidden></p>
+        <span id="sat-probe" hidden></span>
+      </div>
+      <div class="bar">
+        <canvas id="cbar" width="256" height="1" aria-hidden="true"></canvas>
+        <div class="bar-ticks" aria-hidden="true"><span>−90°C</span><span>−60</span><span>−30</span><span>0</span><span>30°C</span></div>
+      </div>
+      <figcaption>
+        <span data-i18n="satCaption"></span>
+        <label class="check"><input type="checkbox" id="grey"> <span data-i18n="grey"></span></label>
+      </figcaption>
+    </figure>
+
+    <div class="now">
+      <p id="now-time" class="time"></p>
+      <p class="wind"><strong id="now-wind"></strong> <span id="now-cat"></span></p>
+      <div class="pair">
+        <div>
+          <h3 data-i18n="said"></h3>
+          <p id="now-prob" class="big"></p>
+          <p id="now-said" class="sub"></p>
+        </div>
+        <div>
+          <h3 data-i18n="happened"></h3>
+          <p id="now-dv" class="big"></p>
+          <p id="now-happened" class="sub"></p>
+        </div>
+      </div>
+      <p id="now-verdict" class="verdict"></p>
+      <h3 data-i18n="cues"></h3>
+      <dl id="cues" class="cues"></dl>
+      <p class="fine" data-i18n="cuesNote"></p>
+    </div>
+  </section>
+
+  <section class="controls">
+    <button id="play" type="button"></button>
+    <button id="prev" type="button" class="ghost" data-i18n-label="prev">‹</button>
+    <input id="time" type="range" min="0" step="1" data-i18n-label="timeSlider">
+    <button id="next" type="button" class="ghost" data-i18n-label="next">›</button>
+  </section>
+
+  <section class="charts">
+    <h3 data-i18n="windTitle"></h3>
+    <div id="chart-wind" class="chart"></div>
+    <h3 data-i18n="probTitle"></h3>
+    <ul id="legend" class="legend"></ul>
+    <div id="chart-prob" class="chart"></div>
+    <div id="tip" class="tip" hidden></div>
+    <details>
+      <summary data-i18n="tableTitle"></summary>
+      <div class="scroll"><table id="table"></table></div>
+    </details>
+  </section>
+
+  <section class="threshold">
+    <h2 data-i18n="thrTitle"></h2>
+    <p data-i18n="thrIntro"></p>
+    <div class="thr-row">
+      <label for="thr" data-i18n="thrLabel"></label>
+      <input id="thr" type="range" min="5" max="60" step="5" value="15">
+      <output id="thr-out" for="thr"></output>
+    </div>
+    <div class="cols">
+      <div><h3 id="thr-here-title"></h3><p id="thr-here"></p></div>
+      <div><h3 id="thr-all-title"></h3><p id="thr-all"></p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="trustTitle"></h2>
+    <p id="trust-intro"></p>
+    <div id="bins" class="bins"></div>
+  </section>
+
+  <section class="limits">
+    <h2 data-i18n="limitsTitle"></h2>
+    <ul id="limits"></ul>
+  </section>
+</main>
+<footer>
+  <p data-i18n="sources"></p>
+  <p><a href="https://github.com/Sharkeeeeeee/tropical-cyclone-ri" data-i18n="repo"></a></p>
+</footer>
+<noscript>這個網頁需要 JavaScript。This page needs JavaScript.</noscript>
+<script src="data/index.js"></script>
+<script src="text.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
