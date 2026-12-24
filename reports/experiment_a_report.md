@@ -5,10 +5,11 @@ aircraft reconnaissance it is estimated from infrared imagery by the Dvorak
 technique — the same imagery a vision model would read. This report asks whether
 that circularity is measurable, and whether it reaches the models.
 
-**Summary: the labels are demonstrably contaminated, and the contamination does
-not reach models built on environmental predictors.** Whether it reaches models
-that read the imagery is the open question, and it is the one that needs the
-global patch archive.
+**Summary: the labels are demonstrably contaminated. Whether the contamination
+reaches models built on environmental predictors is not resolved: no effect is
+detected, but the interval is too wide to rule one out.** Whether it reaches
+models that read the imagery is the larger open question, and it is the one that
+needs the global patch archive.
 
 Everything below runs on CPU from public data.
 
@@ -33,42 +34,46 @@ The correction is to divide each 5 kt bin's share by the mean share of its two
 neighbours. That removes the local level of the intensity distribution and
 leaves only whether a value is over-represented *relative to the ones beside
 it*. The statistic reported is the mean local excess on Dvorak values minus the
-mean off them; zero means no clustering. Intervals are bootstrap over cases.
+mean off them; zero means no clustering. Intervals are
+bootstrap over whole storms (2,000 resamples), because six-hourly fixes inside
+one storm are not independent.
 
 ### Result
 
-All 41,312 labelled cases, 2000–2022, tropical and over water for the full 24 h
+All 37,560 labelled cases, 2000–2022, tropical and over water for the full 24 h
 window:
 
 | Sample | n | contrast | 95% CI |
 |---|---|---|---|
-| Recon-verified (NA/EP) | 15,857 | **+0.499** | [0.410, 0.598] |
-| Dvorak-derived (all others) | 25,455 | **+0.694** | [0.628, 0.769] |
+| Recon-verified (NA/EP) | 14,088 | **+0.468** | [0.327, 0.621] |
+| Dvorak-derived (all others) | 23,472 | **+0.736** | [0.646, 0.832] |
+| Difference | | **+0.269** | [0.093, 0.439] |
 
-The intervals do not overlap. Quantization is **1.39× stronger** without
-reconnaissance.
+The interval on the difference excludes zero. Quantization is **1.57× stronger**
+without reconnaissance.
 
 ### The per-basin ordering is the more informative result
 
 | Basin | n | contrast | 95% CI | reconnaissance |
 |---|---|---|---|---|
-| NA | 7,091 | 0.400 | [0.251, 0.527] | routine |
-| EP | 8,766 | 0.629 | [0.346, 0.884] | nominal, rarely flown |
-| WP | 11,754 | 0.663 | [0.578, 0.739] | none since 1987 |
-| SP | 3,519 | 0.749 | [0.533, 1.057] | none |
-| SI | 8,366 | 0.808 | [0.446, 1.054] | none |
-| NI | 1,811 | 0.295 | [−0.184, 0.673] | none — not resolved |
+| NA | 6,223 | 0.372 | [0.175, 0.513] | routine |
+| EP | 7,865 | 0.594 | [0.395, 1.000] | nominal, rarely flown |
+| WP | 10,934 | 0.698 | [0.584, 0.811] | none since 1987 |
+| SP | 3,262 | 0.823 | [0.572, 1.286] | none |
+| SI | 7,608 | 0.858 | [0.646, 1.241] | none |
+| NI | 1,663 | 0.330 | [0.034, 0.652] | none — exception, small sample |
 
-The ordering runs NA < EP < WP < SP < SI, which tracks how much aircraft
+The point estimates run NA < EP < WP < SP < SI, which tracks how much aircraft
 reconnaissance each basin actually receives rather than which agency nominally
 covers it. **My own binary flag is wrong in an informative way**: I classify the
 East Pacific as reconnaissance-verified because it is a US-agency basin, but it
-is flown far less than the Atlantic, and its quantization sits with the
-satellite-only basins. That is what a provenance effect should look like. A
-purely physical basin difference has no reason to produce this particular order.
+is flown far less than the Atlantic, and its estimate sits nearer the
+satellite-only basins. That is what a provenance effect should look like.
 
-The North Indian Ocean is not resolved — 1,811 cases is too few and the interval
-crosses zero.
+Two limits on that reading. Adjacent basins are not separable — their
+storm-level intervals overlap — so the ordering is suggestive, not established.
+And the North Indian Ocean does not fit it: no reconnaissance, yet the lowest
+estimate of all, on the smallest sample (1,663 cases) and with a wide interval.
 
 ### Caveat
 
@@ -102,8 +107,8 @@ Converting those rates through the CI table:
 intensity.** Recording an RI event therefore requires the analyst to exceed the
 technique's typical rate — though not its hard cap, which permits +55 to +68 kt.
 
-Of 2,998 recorded RI events, 98.3% exceed the typical rate implied by their
-starting intensity (98.6% recon-verified, 98.2% Dvorak-derived).
+Of 2,954 recorded RI cases, 98.3% exceed the typical rate implied by their
+starting intensity (98.5% recon-verified, 98.2% Dvorak-derived).
 
 **That 98.3% is close to definitional and should not be read as a discovery.**
 Given that the typical rate never reaches 30 kt, almost any event meeting the RI
@@ -134,12 +139,12 @@ matched so that "more data fits better" cannot explain a gap.
 
 | Sample | n | MAE (kt) | R² | sd of target |
 |---|---|---|---|---|
-| Recon-verified | 12,561 | 14.61 | 0.438 | 25.79 |
-| Dvorak-derived | 12,561 | 17.99 | 0.407 | 30.33 |
+| Recon-verified | 11,917 | 14.61 | 0.434 | 25.73 |
+| Dvorak-derived | 11,917 | 17.99 | 0.405 | 30.34 |
 
 **Null, and if anything in the opposite direction.** Absolute error is *larger*
 in the Dvorak-derived group, but its target is also more spread out; in variance
-terms R² is 0.438 against 0.407, a difference well within what the basin
+terms R² is 0.434 against 0.405, a difference well within what the basin
 composition could produce. No evidence that intensity is more recoverable from
 imagery where it was derived from imagery.
 
@@ -155,12 +160,12 @@ should degrade asymmetrically.
 
 The first run showed exactly the predicted asymmetry: a model trained on
 Dvorak-derived data transferred to the recon group with *no* loss, while the
-reverse lost 0.024 ROC AUC. **That result was an artefact.** The Dvorak-derived
-group has 19,599 cases against the recon group's 13,038, so "trained on 50% more
+reverse lost 0.024 ROC AUC. That comparison was confounded. The Dvorak-derived
+group has 19,599 cases against the recon group's 12,392, so "trained on more
 data transfers better" was indistinguishable from the effect being tested.
 
-The corrected protocol fits every model on **exactly 10,430 cases**, sampled by
-storm so that no storm is split, averaged over five draws. Native skill is
+The corrected protocol fits every model on **about 9,913 cases**, sampled by
+storm so that no storm is split, averaged over 20 draws. Native skill is
 measured on the held-out part of the same domain; foreign skill on all of the
 other domain.
 
@@ -168,14 +173,14 @@ other domain.
 
 | Model | n | base rate | ROC AUC | sd | PR AUC | BSS |
 |---|---|---|---|---|---|---|
-| environment: recon → recon | 2,593 | 0.074 | 0.8865 | 0.0111 | 0.4249 | 0.2130 |
-| environment: recon → Dvorak | 19,599 | 0.106 | 0.8343 | 0.0074 | 0.3559 | 0.1377 |
-| environment: Dvorak → Dvorak | 9,164 | 0.105 | 0.8530 | 0.0040 | 0.4119 | 0.1921 |
-| environment: Dvorak → recon | 13,038 | 0.071 | 0.8686 | 0.0053 | 0.3478 | 0.1672 |
-| env + IR: recon → recon | 2,593 | 0.074 | 0.8924 | 0.0094 | 0.4328 | 0.2196 |
-| env + IR: recon → Dvorak | 19,599 | 0.106 | 0.8404 | 0.0073 | 0.3764 | 0.1514 |
-| env + IR: Dvorak → Dvorak | 9,164 | 0.105 | 0.8603 | 0.0043 | 0.4224 | 0.2007 |
-| env + IR: Dvorak → recon | 13,038 | 0.071 | 0.8776 | 0.0032 | 0.3692 | 0.1778 |
+| environment: recon → recon | 2,467 | 0.069 | 0.8793 | 0.0142 | 0.3966 | 0.1905 |
+| environment: recon → Dvorak | 19,599 | 0.106 | 0.8322 | 0.0062 | 0.3561 | 0.1334 |
+| environment: Dvorak → Dvorak | 9,676 | 0.105 | 0.8562 | 0.0069 | 0.4129 | 0.1943 |
+| environment: Dvorak → recon | 12,392 | 0.071 | 0.8691 | 0.0065 | 0.3432 | 0.1640 |
+| env + IR: recon → recon | 2,467 | 0.069 | 0.8869 | 0.0125 | 0.4001 | 0.1973 |
+| env + IR: recon → Dvorak | 19,599 | 0.106 | 0.8417 | 0.0047 | 0.3792 | 0.1502 |
+| env + IR: Dvorak → Dvorak | 9,676 | 0.105 | 0.8599 | 0.0071 | 0.4200 | 0.1989 |
+| env + IR: Dvorak → recon | 12,392 | 0.071 | 0.8762 | 0.0049 | 0.3665 | 0.1759 |
 
 ROC AUC is the headline because it does not move with the base rate, which
 differs between the groups. PR AUC is reported for completeness and is **not**
@@ -183,35 +188,46 @@ comparable across them.
 
 ### Transfer gaps
 
-| Features | testing on | native | foreign | gap | asymmetry |
-|---|---|---|---|---|---|
-| environment | recon | 0.8865 | 0.8686 | +0.0179 | |
-| environment | Dvorak | 0.8530 | 0.8343 | +0.0188 | **−0.0009** |
-| env + IR | recon | 0.8924 | 0.8776 | +0.0147 | |
-| env + IR | Dvorak | 0.8603 | 0.8404 | +0.0199 | **−0.0052** |
+| Features | testing on | native | foreign | gap | asymmetry | 95% CI |
+|---|---|---|---|---|---|---|
+| environment | recon | 0.8793 | 0.8691 | +0.0102 | | |
+| environment | Dvorak | 0.8562 | 0.8322 | +0.0240 | **−0.0138** | [−0.084, +0.040] |
+| env + IR | recon | 0.8869 | 0.8762 | +0.0107 | | |
+| env + IR | Dvorak | 0.8599 | 0.8417 | +0.0182 | **−0.0075** | [−0.074, +0.034] |
 
-**Null.** Crossing domains costs about 0.018 ROC AUC in *both* directions —
-ordinary domain shift, of the size any cross-basin transfer would produce. The
-asymmetry that would indicate a model reproducing an analyst's convention is
-absent, at −0.001 and −0.005 against fold-to-fold standard deviations of
-0.003–0.011.
+The interval comes from 200 storm-level resamples of both groups with every model
+refitted each time. The spread across training draws alone would understate the
+noise, because every draw is scored on the same foreign cases.
+
+**Not resolved.** Crossing domains costs skill in both directions, and models
+trained on the recon group lose more than models trained on the Dvorak group.
+That is the direction the circularity hypothesis predicts, but the interval on
+the asymmetry includes zero comfortably. The data are compatible with no effect
+and with an asymmetry of several hundredths of ROC AUC. This is an absence of
+evidence, not evidence of absence.
+
+**Correction.** An earlier version of this report called this result null, with
+asymmetries of −0.001 and −0.005 compared against the spread between draws. That
+run included 2023 cases while being labelled 2000–2022, used only five draws,
+and had no proper interval. The conclusion was stronger than the data allowed.
 
 ---
 
 ## What this bounds, and what it does not
 
 **Established.** Best-track intensities are quantized onto the Dvorak table in
-every basin, most strongly where no aircraft fly, in an order that tracks actual
-reconnaissance coverage rather than nominal agency responsibility. The labels
+every basin, and more strongly in the basins without reconnaissance than in
+those with it. The labels
 carry a visible fingerprint of the instrument that produced them.
 
-**Also established.** That fingerprint does not reach a gradient-boosted model
-built on eight environmental scalars and two IR summary statistics. Neither
-transfer asymmetry nor differential intensity recoverability appears.
+**Not resolved.** Whether that fingerprint reaches a gradient-boosted model built
+on eight environmental scalars and two IR summary statistics. Intensity is not
+more recoverable from imagery in the Dvorak-derived group, and no transfer
+asymmetry is detected, but the asymmetry interval is wide.
 
 **Not established, and not testable with what is built.** Whether the fingerprint
-reaches a model that reads the imagery. The negative results above are bounded by
-an obvious limitation: **a GBM on eight environmental numbers has almost no
+reaches a model that reads the imagery. The results above are bounded by an
+obvious limitation: **a GBM on eight environmental numbers has almost no
 channel through which to reproduce an analyst's reading of a satellite picture,
 because it never sees the picture.** The circularity hypothesis has always been
 about imagery models. Testing it requires the same protocol — matched training
@@ -219,7 +235,9 @@ sizes, storm-level sampling, both directions — with a CNN in place of the GBM,
 and that requires patches for both provenance groups.
 
 That is the single experiment this line of work is missing, and it is why the
-global patch extraction matters.
+global patch extraction matters. The interval above is also a warning about its
+power: with this many storms, only a large asymmetry would be distinguishable
+from zero, so the transfer test should not be the only line of evidence.
 
 ## Caveats
 
@@ -233,14 +251,16 @@ global patch extraction matters.
    makes A1 conservative rather than optimistic.
 3. **A2 is structural.** The 98.3% figure follows largely from the definitions
    and should not be quoted as an empirical finding.
-4. **Effective sample size is ~1,094 independent RI episodes**, not 3,336 cases.
+4. **Effective sample size is 989 independent RI episodes**, not 3,336 cases.
    Every number here should be read with that in mind.
 
 ## Reproducing
 
 ```bash
-python -u scripts/17_experiment_a.py --boot 300 --repeats 5
+python -u scripts/17_experiment_a.py
 ```
 
-CPU only, a few minutes. Outputs `reports/expA_quantization.csv`,
-`reports/expA_ir_to_intensity.csv`, `reports/expA_transfer.csv`.
+CPU only, about ten minutes, most of it the refitted bootstrap (`--asym-boot`).
+Outputs `reports/expA_quantization.csv`, `reports/expA_quantization_by_basin.csv`,
+`reports/expA_ir_to_intensity.csv`, `reports/expA_transfer.csv` and
+`reports/expA_transfer_asymmetry.csv`.

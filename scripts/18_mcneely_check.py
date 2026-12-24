@@ -6,7 +6,7 @@ classifiers using environmental predictors alone", adding that "more complex
 nonlinear machine learning methods did not perform better than the linear
 logistic lasso model".
 
-This project's structural features add 3.8x what the classical IR pair adds.
+This project's structural features add +0.039 PR AUC over the environment.
 Three explanations are available and they are separable:
 
   1. Model class   -- logistic lasso against gradient boosting.

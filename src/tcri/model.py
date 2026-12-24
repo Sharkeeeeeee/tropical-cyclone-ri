@@ -1,7 +1,7 @@
 """Small CNN for RI classification from IR patch sequences.
 
 About a quarter-width ResNet-18 with GroupNorm and a 64-dimensional embedding.
-Sized for ~1,100 independent RI episodes in the whole archive; anything with
+Sized for ~1,000 independent RI episodes in 2000-2022; anything with
 tens of millions of parameters would memorise storms.
 
 Frames enter as channels rather than through a 3D convolution -- with four

@@ -54,6 +54,10 @@ TROPICAL_NATURES = ("TS",)  # IBTrACS NATURE: TS = tropical, keeps out ET/DS/SS/
 
 # Satellite era for the imagery we will actually pair against.
 MERGIR_START_YEAR = 2000    # 4 km merged IR, 2000-present
+# Last season used in any reported number. The label table runs later than this,
+# but recent seasons are provisional best tracks and the SHIPS files end earlier,
+# so an open-ended "SEASON >= 2000" silently mixes in cases no model is scored on.
+EVAL_END_YEAR = 2022
 GRIDSAT_START_YEAR = 1980   # 8 km GridSat-B1, 1980-present
 
 # Basins that have routine aircraft reconnaissance. Best-track intensity elsewhere

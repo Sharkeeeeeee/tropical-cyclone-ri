@@ -43,7 +43,7 @@ The baseline results below are computed, reproducible, and documented in the rep
 
 The dataset joins IBTrACS v04r01 to CIRA SHIPS developmental data across all six ocean basins (2000–2022, over-water trajectories for 24 h windows), yielding 31,991 cases across 1,912 storms with a 9.23% base rate. The join matches SHIPS' 24 h intensity-change record on 99.88% of 53,285 comparable cases.
 
-Collapsing consecutive 6-hourly observations within single intensification bursts identifies 1,094 independent RI episodes. This effective sample size motivates selecting parameter-efficient architectures over heavily parameterized deep networks.
+Collapsing consecutive 6-hourly observations within single intensification bursts identifies 989 independent RI episodes among 3,336 positive cases (all labelled cases, 2000–2022). This effective sample size motivates selecting parameter-efficient architectures over heavily parameterized deep networks.
 
 ### Statistical baselines
 
@@ -63,27 +63,28 @@ The two classical IR predictors add +0.019 PR AUC to environmental gradient boos
 
 If best-track intensities in non-reconnaissance basins rely heavily on Dvorak estimates, intensities will cluster on discrete Dvorak CI values. Normalizing each 5 kt bin by the local mean of its neighboring bins isolates local over-representation:
 
-On all 41,312 labelled cases, with bootstrap intervals over storms:
+On all 37,560 labelled cases from 2000–2022, with bootstrap intervals over storms:
 
 | Sample | n | quantization contrast | 95% CI |
 |---|---|---|---|
-| Recon-verified (NA/EP) | 15,857 | **+0.499** | [0.410, 0.598] |
-| Dvorak-derived (all other basins) | 25,455 | **+0.694** | [0.628, 0.769] |
+| Recon-verified (NA/EP) | 14,088 | **+0.468** | [0.327, 0.621] |
+| Dvorak-derived (all other basins) | 23,472 | **+0.736** | [0.646, 0.832] |
+| Difference | | **+0.269** | [0.093, 0.439] |
 
-Quantization is 1.39× stronger in basins lacking aircraft reconnaissance, with non-overlapping bootstrap intervals.
+Quantization is 1.57× stronger in basins lacking aircraft reconnaissance, and the interval on the difference excludes zero.
 
-Broken out by basin, the effect forms an ordered gradient matching operational reconnaissance coverage:
+Broken out by basin, the point estimates follow operational reconnaissance coverage, with the North Indian Ocean as the exception:
 
 | Basin | contrast | 95% CI | reconnaissance |
 |---|---|---|---|
-| NA | 0.400 | [0.251, 0.527] | routine |
-| EP | 0.629 | [0.346, 0.884] | nominal, rarely flown |
-| WP | 0.663 | [0.578, 0.739] | none since 1987 |
-| SP | 0.749 | [0.533, 1.057] | none |
-| SI | 0.808 | [0.446, 1.054] | none |
-| NI | 0.295 | [−0.184, 0.673] | none (n = 1,811, not resolved) |
+| NA | 0.372 | [0.175, 0.513] | routine |
+| EP | 0.594 | [0.395, 1.000] | nominal, rarely flown |
+| WP | 0.698 | [0.584, 0.811] | none since 1987 |
+| SP | 0.823 | [0.572, 1.286] | none |
+| SI | 0.858 | [0.646, 1.241] | none |
+| NI | 0.330 | [0.034, 0.652] | none (n = 1,663, exception to the ordering) |
 
-Best-track intensities exhibit quantization onto Dvorak values across all basins, lowest in the North Atlantic (0.400) and highest in satellite-only basins (up to 0.808 in the South Indian). The East Pacific (0.629) occupies an intermediate position consistent with its sparse reconnaissance coverage. This monotonic gradient across reconnaissance tiers serves as the continuous independent variable in Experiment A.
+Best-track intensities exhibit quantization onto Dvorak values across all basins. Leaving aside the small North Indian sample, the estimates are lowest in the North Atlantic (0.372) and highest in the South Indian (0.858), with the East Pacific (0.594) in an intermediate position consistent with its sparse reconnaissance coverage. Intervals for adjacent basins overlap, so the ordering is suggestive rather than established. The basin-level contrast serves as the continuous independent variable in Experiment A.
 
 ### Hand-crafted cloud structure performance
 
@@ -97,7 +98,7 @@ A 141-feature structural set (radial profiles, cold-cloud fractions, eye contras
 | Environment + SHIPS IR (2 features) | 0.8800 | 0.3863 | 0.1930 |
 | **Environment + structure (141 features)** | **0.8935** | **0.4153** | **0.2157** |
 
-The 141-feature structural set yields a +0.039 PR AUC improvement over environmental predictors, compared to +0.010 for the classical two-feature IR summary (a 3.8× difference). Permutation importance indicates that primary predictive signals arise from deviation-angle variance at 350 km (gradient symmetry) and outer cold-cloud area, alongside 3-hourly tendency metrics.
+The 141-feature structural set yields a +0.039 PR AUC improvement over environmental predictors (95% CI [0.009, 0.068], paired bootstrap over storms). The classical two-feature IR summary yields +0.010 ([−0.008, 0.028]), which is not distinguishable from zero on this sample. Permutation importance indicates that primary predictive signals arise from deviation-angle variance at 350 km (gradient symmetry) and outer cold-cloud area, alongside 3-hourly tendency metrics.
 
 ### Reconciling published negative findings
 
@@ -121,7 +122,7 @@ To assess whether deep neural representations improve upon hand-engineered featu
 | Structure only (141 features) | 0.8364 | 0.2820 | 0.1149 |
 | CNN only (391k parameters) | 0.8153 | 0.2517 | 0.1076 |
 
-An unpretrained 391k-parameter CNN achieved 0.2517 PR AUC, falling short of the hand-crafted structural baseline (0.2820). With approximately 880 positive training episodes, domain priors (symmetry, radial profiles) outperform representations learned from scratch. Consequently, computing allocations prioritize self-supervised pretraining on unlabeled archives and multi-scale data extraction rather than extensive architectural searches.
+An unpretrained 391k-parameter CNN achieved 0.2517 PR AUC, falling short of the hand-crafted structural baseline (0.2820). With 880 positive cases from only 276 independent episodes, domain priors (symmetry, radial profiles) outperform representations learned from scratch. Consequently, computing allocations prioritize self-supervised pretraining on unlabeled archives and multi-scale data extraction rather than extensive architectural searches.
 
 ### Data pipeline and validation
 
@@ -129,7 +130,7 @@ Storm-centered patch extraction from GridSat-B1 extracts 4-frame sequences (t−
 
 The 141-feature structural set passes eight physical consistency checks and reproduces the established DAV–intensity relationship (r = −0.709). A leakage audit verifies that no storm spans multiple seasons or cross-validation folds, feature lists exclude post-t0 variables, normalization statistics are fixed out-of-fold, and metric implementations match reference libraries.
 
-On an RTX 4060 laptop, evaluation throughput reaches 1,906 samples/s with 42% GPU utilization, bound primarily by data ingestion. A complete cross-validated evaluation takes 20 minutes, confirming that high-end GPU clusters are unnecessary for this experimental scale.
+On an RTX 4060 laptop, evaluation throughput reaches 1,906 samples/s with 42% GPU utilization, bound primarily by data ingestion. A complete five-fold, 40-epoch cross-validated run took 29 minutes, confirming that high-end GPU clusters are unnecessary for this experimental scale.
 
 ## 5. Experimental design
 
@@ -137,10 +138,10 @@ On an RTX 4060 laptop, evaluation throughput reaches 1,906 samples/s with 42% GP
 
 This experiment evaluates whether models trained on Dvorak-derived labels learn cyclone physics or analyst conventions. Preliminary tests on environmental and statistical predictors across all six basins showed:
 
-- **Cross-domain transfer:** Models trained on one provenance group and tested on the other (10,430 cases per cohort, averaged across five draws) showed symmetric transfer (+0.018 ROC AUC in both directions; asymmetry −0.001 for environmental scalars, −0.005 with IR features).
-- **Intensity recoverability:** Predicting intensity from IR predictors alone yielded comparable R² across groups (0.438 vs 0.407).
+- **Cross-domain transfer:** Models trained on one provenance group and tested on the other (about 9,913 training cases per cohort, averaged across 20 draws) lost 0.010 ROC AUC when tested on reconnaissance-verified cases and 0.024 when tested on Dvorak-derived cases. The asymmetry is −0.014 for environmental scalars (95% CI [−0.084, +0.040], storm-level bootstrap with refitting) and −0.007 with IR features ([−0.074, +0.034]). Its direction matches the circularity hypothesis, but neither interval excludes zero, so the question remains open even for statistical models.
+- **Intensity recoverability:** Predicting intensity from IR predictors alone yielded comparable R² across groups (0.434 vs 0.405).
 
-Because environmental models never process spatial imagery, they cannot reproduce analyst visual interpretation patterns. Experiment A tests whether this invariance holds for vision architectures:
+Because environmental models never process spatial imagery, they cannot reproduce analyst visual interpretation patterns. Experiment A asks the question where the hypothesized pathway exists, in vision architectures. Because the intervals above show that the transfer test alone has limited statistical power, it is combined with two further lines of evidence:
 
 1. **Cross-domain transfer with vision models:** Train CNNs on reconnaissance-verified and satellite-only cohorts using matched sample sizes to test for transfer asymmetry.
 2. **Continuous provenance regression:** Regress model skill against the basin-level quantization contrast to evaluate whether performance tracks label uncertainty.

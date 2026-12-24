@@ -55,6 +55,31 @@ def dvorak_rate_ceiling(kt: float, dt: float = TYPICAL_T_PER_DAY) -> float:
     return wind_after_t_change(kt, dt) - float(kt)
 
 
+def _count_on_grid(values, grid) -> np.ndarray:
+    v = np.asarray(values)
+    return np.array([(v == g).sum() for g in grid], dtype=float)
+
+
+def _excess_from_counts(cnt) -> np.ndarray:
+    out = np.full(len(cnt), np.nan)
+    if cnt.sum() == 0:
+        return out
+    share = cnt / cnt.sum()
+    for i in range(1, len(cnt) - 1):
+        nb = 0.5 * (share[i - 1] + share[i + 1])
+        if nb > 0:
+            out[i] = share[i] / nb
+    return out
+
+
+def _contrast_from_counts(cnt, on) -> float:
+    ex = _excess_from_counts(cnt)
+    m = np.isfinite(ex)
+    if (m & on).sum() < 3 or (m & ~on).sum() < 3:
+        return np.nan
+    return float(ex[m & on].mean() - ex[m & ~on].mean())
+
+
 def local_excess(values, grid) -> np.ndarray:
     """Each grid value's share divided by the mean share of its neighbours.
 
@@ -64,44 +89,49 @@ def local_excess(values, grid) -> np.ndarray:
     value is over-represented relative to the ones on either side of it. A value
     of 1 means no spike.
     """
+    return _excess_from_counts(_count_on_grid(values, grid))
+
+
+def bootstrap_contrasts(values, storms, grid, n_boot: int,
+                        rng=None) -> np.ndarray:
+    """Quantization contrast under resampling of whole storms.
+
+    Six-hourly fixes inside one storm are strongly autocorrelated, so
+    resampling cases would treat near-duplicates as independent evidence and
+    give intervals that are too narrow.
+    """
+    rng = rng or np.random.default_rng(0)
+    grid = np.asarray(grid)
+    on = np.isin(grid, DVORAK_KT)
     v = np.asarray(values)
-    cnt = np.array([(v == g).sum() for g in grid], dtype=float)
-    if cnt.sum() == 0:
-        return np.full(len(grid), np.nan)
-    share = cnt / cnt.sum()
-    out = np.full(len(grid), np.nan)
-    for i in range(1, len(grid) - 1):
-        nb = 0.5 * (share[i - 1] + share[i + 1])
-        if nb > 0:
-            out[i] = share[i] / nb
+    _, code = np.unique(np.asarray(storms), return_inverse=True)
+    n = int(code.max()) + 1
+    # One row of grid counts per storm; a resample is a weighted sum of rows.
+    per_storm = np.zeros((n, len(grid)))
+    for j, g in enumerate(grid):
+        per_storm[:, j] = np.bincount(code[v == g], minlength=n)
+    out = np.empty(n_boot)
+    for b in range(n_boot):
+        w = np.bincount(rng.integers(0, n, n), minlength=n)
+        out[b] = _contrast_from_counts(w @ per_storm, on)
     return out
 
 
-def quantization_contrast(values, grid, rng=None, n_boot: int = 0):
+def interval(boots) -> tuple[float, float]:
+    """Percentile 95% interval, or NaNs if too few resamples were defined."""
+    b = np.asarray(boots)
+    b = b[np.isfinite(b)]
+    if b.size < 10:
+        return np.nan, np.nan
+    return float(np.percentile(b, 2.5)), float(np.percentile(b, 97.5))
+
+
+def quantization_contrast(values, grid) -> float:
     """Mean local excess on Dvorak values minus mean excess off them.
 
-    Positive means intensities cluster on the Dvorak table. Returns the point
-    estimate and, if `n_boot` is given, a bootstrap 95% interval over cases.
+    Positive means intensities cluster on the Dvorak table. Pair it with
+    `bootstrap_contrasts` for an interval.
     """
-    v = np.asarray(values)
     grid = np.asarray(grid)
-    on = np.isin(grid, DVORAK_KT)
-
-    def contrast(sample):
-        ex = local_excess(sample, grid)
-        m = np.isfinite(ex)
-        if (m & on).sum() < 3 or (m & ~on).sum() < 3:
-            return np.nan
-        return float(ex[m & on].mean() - ex[m & ~on].mean())
-
-    point = contrast(v)
-    if not n_boot:
-        return point, (np.nan, np.nan)
-    rng = rng or np.random.default_rng(0)
-    boots = [contrast(rng.choice(v, size=len(v), replace=True))
-             for _ in range(n_boot)]
-    boots = np.array([b for b in boots if np.isfinite(b)])
-    if boots.size < 10:
-        return point, (np.nan, np.nan)
-    return point, (float(np.percentile(boots, 2.5)),
-                   float(np.percentile(boots, 97.5)))
+    return _contrast_from_counts(_count_on_grid(values, grid),
+                                 np.isin(grid, DVORAK_KT))

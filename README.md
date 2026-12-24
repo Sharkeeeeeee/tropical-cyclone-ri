@@ -21,14 +21,15 @@ already says.
 **What it found so far:**
 
 1. **Cloud structure carries real signal.** 141 hand-engineered structural
-   features add ~4x more skill on top of the environment than the two
-   classical satellite predictors in SHIPS do.
+   features add +0.039 PR AUC on top of the environment (95% CI 0.009 to
+   0.068). The two classical satellite predictors in SHIPS add +0.010, which
+   is not distinguishable from zero on this sample.
 2. **A CNN reading the same patches does *not* beat those features yet.**
    The comparison is reported as it came out (below).
 3. **The labels themselves are contaminated.** Outside the Atlantic, "best-track"
    intensity is estimated from the same infrared imagery by the Dvorak
-   technique. Intensities pile up on the Dvorak table, more strongly the less
-   aircraft reconnaissance a basin gets. A vision model trained there may be
+   technique. Intensities pile up on the Dvorak table, more strongly in basins
+   without aircraft reconnaissance. A vision model trained there may be
    learning to imitate Dvorak analysts instead of physics.
    ([Experiment A](reports/experiment_a_report.md))
 
@@ -47,6 +48,18 @@ already says.
 > NHC, JTWC, JMA, or 中央氣象署 (CWA).
 
 Everything here runs from public data and, so far, entirely on CPU.
+
+## Storm explorer
+
+[`docs/`](docs/index.html) is an interactive page, in Chinese and English, that
+replays 10 past hurricanes: the infrared image, the model's out-of-fold
+probability, and what actually happened, misses and false alarms included. Open
+`docs/index.html` in a browser; it needs no server and no build step. To publish
+it, set GitHub Pages to serve the `docs` folder of the default branch.
+
+`python scripts/23_build_site_data.py` regenerates `docs/data/` from the
+pipeline outputs (run after `19_final_comparison.py`). It covers the North
+Atlantic and East Pacific only.
 
 ## Quick start
 
@@ -76,8 +89,8 @@ that server is down, download the whole files from the
 
 ## Headline numbers
 
-* **1,094 independent RI episodes** in the 2000–2022 satellite era, over water,
-  globally. Not 3,718 — consecutive 6-hourly hits inside one intensification
+* **989 independent RI episodes** in the 2000–2022 satellite era, over water,
+  globally. Not 3,336 — consecutive 6-hourly hits inside one intensification
   burst are near-duplicates. This is a small-data problem.
 * Base rate **9.2%**. Accuracy is meaningless here and is never reported.
 Two samples appear below, and their numbers are not interchangeable. **All
@@ -90,15 +103,17 @@ basins** is every SHIPS case from all six basins (31,991 cases, base rate 9.2%).
 * The standard hand-engineered IR predictors add only **+0.019 PR AUC** once the
   large-scale environment is known (all basins). That margin is what the vision
   model exists to beat.
-* **Hand-engineered cloud structure adds 3.8x what the two classical IR
-  predictors add** (+0.039 vs +0.010 PR AUC over environment alone; NA + EP),
-  with deviation-angle variance the strongest single structural feature.
+* **Hand-engineered cloud structure adds +0.039 PR AUC over environment alone**
+  (95% CI [0.009, 0.068]; NA + EP), with deviation-angle variance the strongest
+  single structural feature. The two classical IR predictors add +0.010
+  ([−0.008, 0.028]). Intervals resample whole storms.
 * Patch pipeline validated end-to-end against SHIPS' own IR predictors:
   **r = 0.984** on percent area colder than −30 °C.
 * Best-track intensities are **quantized onto the Dvorak table** in every
-  basin — contrast +0.499 with reconnaissance, +0.694 without, intervals
-  non-overlapping — but that contamination does **not** reach models built
-  on environmental predictors (transfer asymmetry −0.001).
+  basin — contrast +0.468 with reconnaissance, +0.736 without, difference
+  +0.269 (95% CI [0.093, 0.439]). Whether that contamination reaches models
+  built on environmental predictors is **not resolved**: transfer asymmetry
+  −0.014 ROC AUC, 95% CI [−0.084, +0.040].
 
 ## Data
 
@@ -127,7 +142,10 @@ python scripts/09_train_cnn.py --tag NA_2020 --group SID     # CPU harness
 python -u scripts/10_structural_features.py --tag NA_2020    # 141 features
 python -u scripts/11_structure_baseline.py --tag NA_2020     # structure vs SHIPS IR
 python -u scripts/12_train_gpu.py --tag NA_2020 --group SID  # single-GPU trainer
+python -u scripts/17_experiment_a.py       # label provenance, needs only SHIPS + labels
 python -u scripts/21_readme_figures.py     # the GIF and chart at the top of this page
+python -u scripts/22_gain_intervals.py     # 95% intervals on model differences (after 19)
+python scripts/20_check_reports.py         # quoted figures vs result files
 ```
 
 `12_train_gpu.py` is written to share the machine: below-normal priority, a
@@ -166,6 +184,7 @@ tests/        data-free unit tests (python -m pytest tests), run in CI
 data/raw/     downloads (gitignored)
 data/processed/  labels, joined tables, patch memmaps (gitignored)
 reports/      baseline report, validation figures
+docs/         storm explorer (static page), data built by script 23
 ```
 
 ## Requirements
