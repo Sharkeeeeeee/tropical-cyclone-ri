@@ -85,6 +85,30 @@ def test_dvorak_table_values():
         assert provenance.dvorak_rate_ceiling(kt) < 30
 
 
+def test_storm_bootstrap_is_wider_than_case_bootstrap():
+    grid = np.arange(25, 156, 5)
+    rng = np.random.default_rng(1)
+    # 60 storms whose fixes all repeat one intensity: 60 independent facts.
+    per_storm = rng.choice(grid[:12], 60)
+    values, storms = np.repeat(per_storm, 20), np.repeat(np.arange(60), 20)
+    point = provenance.quantization_contrast(values, grid)
+    by_storm = provenance.bootstrap_contrasts(
+        values, storms, grid, 300, np.random.default_rng(0))
+    by_case = provenance.bootstrap_contrasts(
+        values, np.arange(len(values)), grid, 300, np.random.default_rng(0))
+    lo, hi = provenance.interval(by_storm)
+    assert lo < point < hi
+    assert np.nanstd(by_storm) > 2 * np.nanstd(by_case)
+
+
+def test_quantization_contrast_detects_spikes():
+    grid = np.arange(25, 156, 5)
+    flat = np.repeat(grid, 10)
+    assert provenance.quantization_contrast(flat, grid) == pytest.approx(0)
+    spiked = np.concatenate([flat, np.repeat(provenance.DVORAK_KT, 10)])
+    assert provenance.quantization_contrast(spiked, grid) > 0.3
+
+
 # ------------------------------------------------------------- patches
 def test_target_grid_is_fixed_in_km_not_degrees():
     for lat0 in (10.0, 35.0):

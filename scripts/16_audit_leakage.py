@@ -28,7 +28,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from tcri.config import PROCESSED_DIR  # noqa: E402
+from tcri.config import EVAL_END_YEAR, PROCESSED_DIR  # noqa: E402
 from tcri.dataset import BT_MEAN_K, BT_STD_K  # noqa: E402
 from tcri.evaluate import (brier_skill_score, contingency,  # noqa: E402
                            reliability, summary)
@@ -127,7 +127,8 @@ def normalisation_is_not_fitted_on_data():
 # ------------------------------------------------------- fold integrity
 def folds_are_disjoint_by_group():
     d = load()
-    d = d[(d["SEASON"] >= 2000) & d["overwater_24h"]].reset_index(drop=True)
+    d = d[d["SEASON"].between(2000, EVAL_END_YEAR)
+          & d["overwater_24h"]].reset_index(drop=True)
     y = d["ri"].to_numpy(int)
     for key in ("SEASON", "SID"):
         groups = d["SEASON"].to_numpy()          # split as the pipeline does
@@ -147,7 +148,8 @@ def verification_windows_do_not_overlap_across_folds():
     this checks it rather than assuming it.
     """
     d = load()
-    d = d[(d["SEASON"] >= 2000) & d["overwater_24h"]].reset_index(drop=True)
+    d = d[d["SEASON"].between(2000, EVAL_END_YEAR)
+          & d["overwater_24h"]].reset_index(drop=True)
     y = d["ri"].to_numpy(int)
     groups = d["SEASON"].to_numpy()
     gkf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=0)

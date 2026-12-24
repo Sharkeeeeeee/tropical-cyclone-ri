@@ -9,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from tcri.config import (MERGIR_START_YEAR, PROCESSED_DIR, REPORTS_DIR,  # noqa: E402
+from tcri.config import (EVAL_END_YEAR, MERGIR_START_YEAR, PROCESSED_DIR,  # noqa: E402
                          RI_THRESHOLD_KT)
 from tcri.ibtracs import (build_ri_samples, label_episodes, load_raw,  # noqa: E402
                           to_synoptic)
@@ -60,8 +60,8 @@ def main():
         print(f"{name:<20s}  positives {int(sub['ri'].sum()):>6,}  ->  "
               f"episodes {n_ep:>6,}  ({int(sub['ri'].sum())/max(n_ep,1):.2f} fixes/episode)")
 
-    section(f"MERGIR era only (>= {MERGIR_START_YEAR}), over water 24 h")
-    m = ow[ow["SEASON"] >= MERGIR_START_YEAR]
+    section(f"evaluation era ({MERGIR_START_YEAR}-{EVAL_END_YEAR}), over water 24 h")
+    m = ow[ow["SEASON"].between(MERGIR_START_YEAR, EVAL_END_YEAR)]
     ep_m = label_episodes(m)
     print(f"storms                  : {m['SID'].nunique():>9,}")
     print(f"cases                   : {len(m):>9,}")
@@ -69,7 +69,7 @@ def main():
     print(f"base rate               : {100*m['ri'].mean():>9.2f}%")
     print(f"independent episodes    : {ep_m['episode_id'].nunique():>9,}")
 
-    section("by basin  (MERGIR era, over water 24 h)")
+    section("by basin  (evaluation era, over water 24 h)")
     g = m.groupby("BASIN").agg(
         storms=("SID", "nunique"), cases=("ri", "size"),
         ri_cases=("ri", "sum"), base_rate_pct=("ri", lambda x: 100 * x.mean()))
@@ -79,7 +79,7 @@ def main():
     print(g.sort_values("cases", ascending=False).to_string(
         float_format=lambda v: f"{v:.2f}"))
 
-    section("recon-verified vs Dvorak-derived  (MERGIR era, over water 24 h)")
+    section("recon-verified vs Dvorak-derived  (evaluation era, over water 24 h)")
     r = m.groupby("recon_basin").agg(
         storms=("SID", "nunique"), cases=("ri", "size"),
         ri_cases=("ri", "sum"), base_rate_pct=("ri", lambda x: 100 * x.mean()))
@@ -97,7 +97,7 @@ def main():
     print("\nNote: the final season is partial -- IBTrACS is still being updated "
           "for it, and its cases must not be used for evaluation.")
 
-    section("intensity-change distribution (over water 24 h, MERGIR era)")
+    section("intensity-change distribution (over water 24 h, evaluation era)")
     q = m["dv24"].describe(percentiles=[.01, .05, .25, .5, .75, .9, .95, .99])
     print(q.to_string(float_format=lambda v: f"{v:.1f}"))
     for thr in (25, 30, 35, 40, 45, 50, 55):

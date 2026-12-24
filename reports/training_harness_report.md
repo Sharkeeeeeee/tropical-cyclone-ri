@@ -11,8 +11,8 @@ funded run is a matter of scale rather than debugging.
 `PatchCNN`: roughly a quarter-width ResNet-18 with GroupNorm, a 64-dimensional
 embedding, and a single logit head. **391,009 trainable parameters.**
 
-Sized for the data, not the leaderboard. There are ~1,100 independent RI
-episodes in the entire satellite archive; a model with tens of millions of
+Sized for the data, not the leaderboard. There are ~1,000 independent RI
+episodes in the 2000–2022 evaluation era; a model with tens of millions of
 parameters would memorise storms. The four frames enter as input channels rather
 than through a 3D convolution — with only four of them that is the cheaper way
 to let the first layer see differences between them.

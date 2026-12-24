@@ -23,7 +23,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from tcri.config import PROCESSED_DIR, REPORTS_DIR  # noqa: E402
+from tcri.config import EVAL_END_YEAR, PROCESSED_DIR, REPORTS_DIR  # noqa: E402
 from tcri.evaluate import reliability, summary, threshold_table  # noqa: E402
 
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -96,10 +96,9 @@ def main():
     print(f"joined rows: {len(df):,}")
 
     # Evaluation sample: satellite era, over water for the whole window, and
-    # dropping the final partial season, which IBTrACS has not finalised.
-    last_season = int(df["SEASON"].max())
-    d = df[(df["SEASON"] >= 2000) & (df["overwater_24h"])
-           & (df["SEASON"] < last_season)].copy()
+    # ending at the last season every reported number shares.
+    d = df[df["SEASON"].between(2000, EVAL_END_YEAR)
+           & df["overwater_24h"]].copy()
     d = d.dropna(subset=ENV)          # environmental core must be present
     d = d.reset_index(drop=True)
     print(f"evaluation sample: {len(d):,} cases, "
